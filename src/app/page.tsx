@@ -1,136 +1,78 @@
-﻿"use client";
+"use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { SignupWizard } from "@/components/auth/SignupWizard";
+import authStyles from "@/components/auth/auth.module.css";
+import { ApiError, apiRequest } from "@/lib/api";
 import styles from "./page.module.css";
 
 type Mode = "login" | "signup";
-type Availability = "idle" | "checking" | "available" | "taken" | "invalid";
 
-type SignupValues = {
-  first_name: string;
-  last_name: string;
-  username: string;
-  email: string;
-  password: string;
-  password_confirmation: string;
-  date_of_birth: string;
-  gender: string;
-  phone_number: string;
-  terms_accepted: boolean;
-  privacy_accepted: boolean;
-  profile_picture?: File;
-};
+const MOMENTS = [
+  { day: "Day 12", journey: "Learning to Run", mood: "Proud", text: "Today was difficult. I almost gave up, but I stayed and finished the climb.", progress: 3 },
+  { day: "Day 3", journey: "Starting Therapy", mood: "Hopeful", text: "Said the hard thing out loud for the first time. It felt lighter after.", progress: 1 },
+  { day: "Day 40", journey: "Cooking at Home", mood: "Calm", text: "Made my grandmother's recipe from memory. The kitchen smelled like home.", progress: 2 },
+];
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+/* Decorative moments in the wall of posts behind the form card. */
+const FLOATING_MOMENTS = [
+  { day: "Day 7", journey: "Quitting Sugar", mood: "Determined", text: "Skipped dessert at the wedding. Nobody noticed, but I did.", progress: 1 },
+  { day: "Day 21", journey: "Learning Guitar", mood: "Excited", text: "My fingers finally found the chord without looking.", progress: 2 },
+  { day: "Day 5", journey: "Morning Walks", mood: "Peaceful", text: "Watched the sunrise before anyone else was awake.", progress: 0 },
+  { day: "Day 60", journey: "A New City", mood: "Grateful", text: "Got lost on purpose and found a café I love.", progress: 3 },
+  { day: "Day 14", journey: "Reading Again", mood: "Curious", text: "Finished my first book in two years, on the bus home.", progress: 2 },
+  { day: "Day 30", journey: "Saving Money", mood: "Steady", text: "Packed lunch every day this month. The jar is filling up.", progress: 3 },
+  { day: "Day 2", journey: "Learning to Swim", mood: "Brave", text: "Let go of the wall for five whole seconds today.", progress: 0 },
+  { day: "Day 90", journey: "Healing After Loss", mood: "Gentle", text: "Laughed at an old photo instead of crying. Both are okay.", progress: 3 },
+];
 
-const initialSignup: SignupValues = {
-  first_name: "",
-  last_name: "",
-  username: "",
-  email: "",
-  password: "",
-  password_confirmation: "",
-  date_of_birth: "",
-  gender: "",
-  phone_number: "",
-  terms_accepted: false,
-  privacy_accepted: false,
-};
+/* Hand-placed, uneven spots (percent of the right side) so the posts look scattered:
+   some overlap each other, some sit behind the form, none line up. */
+const SCATTER = [
+  { top: 5, left: 5, rotate: -5, width: 280 },
+  { top: 1, left: 64, rotate: 4, width: 290 },
+  { top: 43, left: -2, rotate: 3, width: 265 },
+  { top: 55, left: 79, rotate: -4, width: 270 },
+  { top: 80, left: 11, rotate: -3, width: 280 },
+  { top: 85, left: 54, rotate: 5, width: 270 },
+];
 
-async function apiRequest(path: string, options: RequestInit = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    credentials: "include",
-    headers: {
-      ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
-      ...(options.headers ?? {}),
-    },
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(payload.error?.message ?? "Something went wrong. Please try again.");
-  }
-  return payload;
+type Moment = (typeof MOMENTS)[number];
+
+function MomentCard({ moment, className, style }: { moment: Moment; className?: string; style?: CSSProperties }) {
+  return (
+    <figure className={className ? `${styles.momentCard} ${className}` : styles.momentCard} style={style}>
+      <div className={styles.momentMeta}>
+        <span className={styles.momentDay}>{moment.day}</span>
+        <span>{moment.journey}</span>
+        <span className={styles.momentMood}>{moment.mood}</span>
+      </div>
+      <blockquote>{moment.text}</blockquote>
+      <div className={styles.timeline} aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <span key={index} className={index === moment.progress ? styles.timelineNow : index > moment.progress ? styles.timelineNext : undefined} />
+        ))}
+      </div>
+    </figure>
+  );
 }
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("login");
   const [csrfToken, setCsrfToken] = useState("");
   const [loginValues, setLoginValues] = useState({ identifier: "", password: "" });
-  const [signupValues, setSignupValues] = useState(initialSignup);
-  const [usernameStatus, setUsernameStatus] = useState<Availability>("idle");
-  const [emailStatus, setEmailStatus] = useState<Availability>("idle");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/v1/auth/csrf/`, { credentials: "include" })
-      .then((response) => response.json())
+    apiRequest<{ csrf_token?: string }>("/api/v1/auth/csrf/", { method: "GET", operation: "auth.csrf", component: "AuthPage" })
       .then((payload) => setCsrfToken(payload.csrf_token ?? ""))
       .catch(() => setError("We could not prepare the secure form. Refresh and try again."));
   }, []);
-
-  useEffect(() => {
-    const value = signupValues.username.trim();
-    if (mode !== "signup" || value.length < 3) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setUsernameStatus("checking");
-      try {
-        const response = await fetch(`${API_BASE}/api/v1/auth/availability/username/?value=${encodeURIComponent(value)}`, {
-          credentials: "include",
-          signal: controller.signal,
-        });
-        const payload = await response.json();
-        setUsernameStatus(payload.available ? "available" : "taken");
-      } catch (availabilityError) {
-        if ((availabilityError as DOMException).name !== "AbortError") setUsernameStatus("idle");
-      }
-    }, 400);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [mode, signupValues.username]);
-
-  useEffect(() => {
-    const value = signupValues.email.trim();
-    if (mode !== "signup" || !value.includes("@")) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setEmailStatus("checking");
-      try {
-        const response = await fetch(`${API_BASE}/api/v1/auth/availability/email/?value=${encodeURIComponent(value)}`, {
-          credentials: "include",
-          signal: controller.signal,
-        });
-        const payload = await response.json();
-        setEmailStatus(payload.available ? "available" : "taken");
-      } catch (availabilityError) {
-        if ((availabilityError as DOMException).name !== "AbortError") setEmailStatus("idle");
-      }
-    }, 400);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [mode, signupValues.email]);
-
-  const passwordHint = useMemo(() => {
-    if (!signupValues.password) return "Use at least 12 characters.";
-    if (signupValues.password.length < 12) return "Use at least 12 characters.";
-    if (signupValues.password !== signupValues.password_confirmation) return "Passwords do not match yet.";
-    return "Password is ready.";
-  }, [signupValues.password, signupValues.password_confirmation]);
-
-  const shownUsernameStatus = signupValues.username.trim().length < 3
-    ? (signupValues.username.trim() ? "invalid" : "idle")
-    : usernameStatus;
-  const shownEmailStatus = !signupValues.email.includes("@")
-    ? (signupValues.email ? "invalid" : "idle")
-    : emailStatus;
 
   function switchMode(nextMode: Mode) {
     setMode(nextMode);
@@ -148,37 +90,13 @@ export default function Home() {
         method: "POST",
         headers: { "X-CSRFToken": csrfToken },
         body: JSON.stringify(loginValues),
+        operation: "auth.login",
+        component: "AuthPage",
       });
       setMessage("You are signed in. Your journey space is ready.");
+      setLoginValues({ identifier: "", password: "" });
     } catch (submitError) {
-      setError((submitError as Error).message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function submitSignup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setIsSubmitting(true);
-    setError("");
-    setMessage("");
-    const payload = new FormData();
-    Object.entries(signupValues).forEach(([key, value]) => {
-      if (key !== "profile_picture" && value !== undefined) payload.append(key, String(value));
-    });
-    if (signupValues.profile_picture) payload.append("profile_picture", signupValues.profile_picture);
-    try {
-      await apiRequest("/api/v1/auth/signup/", {
-        method: "POST",
-        headers: { "X-CSRFToken": csrfToken },
-        body: payload,
-      });
-      setMessage("Your account was created. Check your email to verify it.");
-      setSignupValues(initialSignup);
-      setUsernameStatus("idle");
-      setEmailStatus("idle");
-    } catch (submitError) {
-      setError((submitError as Error).message);
+      setError(submitError instanceof ApiError ? submitError.message : "Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -187,56 +105,74 @@ export default function Home() {
   return (
     <main className={styles.page}>
       <section className={styles.illustration} aria-label="Cryingdo introduction">
-        <p className={styles.eyebrow}>CRYINGDO</p>
-        <h1>Keep the whole story.</h1>
-        <p className={styles.lede}>A quiet place for the journeys that shape you, one honest moment at a time.</p>
-        <div className={styles.timeline} aria-hidden="true">
-          <span />
-          <span />
-          <span />
+        <Link className={styles.brand} href="/" aria-label="Cryingdo home">
+          <BrandLogo height={44} priority />
+        </Link>
+
+        <div className={styles.intro}>
+          <p className={styles.eyebrow}>A quiet place for your journey</p>
+          <h1>
+            Keep the whole <span className={styles.highlight}>story.</span>
+          </h1>
+          <p className={styles.lede}>Share the journeys that shape you, one honest moment at a time.</p>
+
         </div>
-        <p className={styles.caption}>Your next page starts here.</p>
+
+        <div className={styles.moments} aria-label="Example moments">
+          {MOMENTS.map((moment) => (
+            <MomentCard key={moment.journey} moment={moment} />
+          ))}
+        </div>
       </section>
 
       <section className={styles.panel}>
+        <div className={styles.wall} aria-hidden="true">
+          {SCATTER.map((spot, index) => (
+            <MomentCard
+              key={index}
+              moment={FLOATING_MOMENTS[index % FLOATING_MOMENTS.length]}
+              style={{ top: `${spot.top}%`, left: `${spot.left}%`, width: spot.width, transform: `rotate(${spot.rotate}deg)` }}
+            />
+          ))}
+        </div>
         <div className={styles.card}>
           <div className={styles.heading}>
-            <p className={styles.kicker}>{mode === "login" ? "Welcome back" : "Begin your journey"}</p>
-            <h2>{mode === "login" ? "Sign in to Cryingdo" : "Create your account"}</h2>
-            <p>{mode === "login" ? "Return to the moments you are building." : "Bring your story into one connected place."}</p>
+            <h2>{mode === "login" ? "Welcome back" : "Create your account"}</h2>
+            <p>{mode === "login" ? "Sign in to return to the moments you are building." : "Join Cryingdo and start keeping your story."}</p>
           </div>
-
-          <div className={styles.tabs} role="tablist" aria-label="Authentication">
-            <button className={mode === "login" ? styles.activeTab : ""} onClick={() => switchMode("login")} role="tab" aria-selected={mode === "login"}>Sign in</button>
-            <button className={mode === "signup" ? styles.activeTab : ""} onClick={() => switchMode("signup")} role="tab" aria-selected={mode === "signup"}>Sign up</button>
-          </div>
-
-          {message && <p className={styles.success} role="status">{message}</p>}
-          {error && <p className={styles.error} role="alert">{error}</p>}
 
           {mode === "login" ? (
             <>
-            <form onSubmit={submitLogin} className={styles.form}>
-              <label>Username or email<input required value={loginValues.identifier} onChange={(event) => setLoginValues({ ...loginValues, identifier: event.target.value })} autoComplete="username" /></label>
-              <label>Password<input required type="password" value={loginValues.password} onChange={(event) => setLoginValues({ ...loginValues, password: event.target.value })} autoComplete="current-password" /></label>
-              <button className={styles.submit} disabled={isSubmitting}>{isSubmitting ? "Signing in…" : "Sign in"}</button>
-              <Link className={styles.textButton} href="/reset-password">Forgot password?</Link>
-            </form>
+              {message && <p className={styles.success} role="status">{message}</p>}
+              {error && <p className={styles.error} role="alert">{error}</p>}
+              <form onSubmit={submitLogin} className={authStyles.fields}>
+                <label className={authStyles.field}>
+                  Username or email
+                  <input required name="identifier" placeholder="you@example.com or your username" maxLength={254} value={loginValues.identifier} onChange={(event) => setLoginValues({ ...loginValues, identifier: event.target.value })} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+                </label>
+                <div className={authStyles.field}>
+                  <span className={styles.labelRow}>
+                    <label htmlFor="login-password">Password</label>
+                    <Link className={styles.inlineLink} href="/reset-password">Forgot password?</Link>
+                  </span>
+                  <PasswordInput id="login-password" name="password" required placeholder="Enter your password" maxLength={128} value={loginValues.password} onChange={(event) => setLoginValues({ ...loginValues, password: event.target.value })} autoComplete="current-password" />
+                </div>
+                <button className={authStyles.primaryButton} disabled={isSubmitting || !csrfToken}>{isSubmitting ? "Signing in…" : "Sign in"}</button>
+              </form>
+              <p className={styles.switchPrompt}>
+                New to Cryingdo?{" "}
+                <button type="button" className={authStyles.linkButton} onClick={() => switchMode("signup")}>Create an account</button>
+              </p>
             </>
           ) : (
-            <form onSubmit={submitSignup} className={styles.form}>
-              <div className={styles.twoColumn}><label>First name<input required value={signupValues.first_name} onChange={(event) => setSignupValues({ ...signupValues, first_name: event.target.value })} autoComplete="given-name" /></label><label>Last name<input required value={signupValues.last_name} onChange={(event) => setSignupValues({ ...signupValues, last_name: event.target.value })} autoComplete="family-name" /></label></div>
-              <label>Username<div className={styles.inputStatus}><input required minLength={3} maxLength={30} value={signupValues.username} onChange={(event) => setSignupValues({ ...signupValues, username: event.target.value })} autoComplete="username" />{shownUsernameStatus === "checking" && <small>Checking…</small>}{shownUsernameStatus === "available" && <small className={styles.good}>Available</small>}{shownUsernameStatus === "taken" && <small className={styles.bad}>Already taken</small>}</div></label>
-              <label>Email address<div className={styles.inputStatus}><input required type="email" value={signupValues.email} onChange={(event) => setSignupValues({ ...signupValues, email: event.target.value })} autoComplete="email" />{shownEmailStatus === "checking" && <small>Checking…</small>}{shownEmailStatus === "available" && <small className={styles.good}>Available</small>}{shownEmailStatus === "taken" && <small className={styles.bad}>Already registered</small>}</div></label>
-              <div className={styles.twoColumn}><label>Password<input required minLength={12} type="password" value={signupValues.password} onChange={(event) => setSignupValues({ ...signupValues, password: event.target.value })} autoComplete="new-password" /></label><label>Confirm password<input required minLength={12} type="password" value={signupValues.password_confirmation} onChange={(event) => setSignupValues({ ...signupValues, password_confirmation: event.target.value })} autoComplete="new-password" /></label></div>
-              <p className={styles.hint}>{passwordHint}</p>
-              <div className={styles.twoColumn}><label>Date of birth<input required type="date" value={signupValues.date_of_birth} onChange={(event) => setSignupValues({ ...signupValues, date_of_birth: event.target.value })} /></label><label>Gender<select required value={signupValues.gender} onChange={(event) => setSignupValues({ ...signupValues, gender: event.target.value })}><option value="">Choose one</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option><option value="other">Other</option></select></label></div>
-              <label>Phone number<input required type="tel" placeholder="+923001234567" value={signupValues.phone_number} onChange={(event) => setSignupValues({ ...signupValues, phone_number: event.target.value })} autoComplete="tel" /></label>
-              <label>Profile picture <span className={styles.optional}>(optional)</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setSignupValues({ ...signupValues, profile_picture: event.target.files?.[0] })} /></label>
-              <label className={styles.checkbox}><input required type="checkbox" checked={signupValues.terms_accepted} onChange={(event) => setSignupValues({ ...signupValues, terms_accepted: event.target.checked })} />I agree to the terms of service.</label>
-              <label className={styles.checkbox}><input required type="checkbox" checked={signupValues.privacy_accepted} onChange={(event) => setSignupValues({ ...signupValues, privacy_accepted: event.target.checked })} />I agree to the privacy policy.</label>
-              <button className={styles.submit} disabled={isSubmitting}>{isSubmitting ? "Creating account…" : "Create account"}</button>
-            </form>
+            <>
+              {error && <p className={styles.error} role="alert">{error}</p>}
+              <SignupWizard csrfToken={csrfToken} onGoToSignIn={() => switchMode("login")} />
+              <p className={styles.switchPrompt}>
+                Already have an account?{" "}
+                <button type="button" className={authStyles.linkButton} onClick={() => switchMode("login")}>Sign in</button>
+              </p>
+            </>
           )}
         </div>
       </section>

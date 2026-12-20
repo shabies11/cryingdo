@@ -1,13 +1,19 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  /* Violet Signal color scheme: docs/color-scheme.md */
+  --cd-ink: #17151c;
+  --cd-primary: #4f46e5;
+  --cd-accent: #a855f7;
+  --cd-background: #f7f5ff;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Tints derived from the scheme colors */
+  --cd-surface: #ffffff;
+  --cd-muted: rgb(23 21 28 / 64%);
+  --cd-subtle: rgb(23 21 28 / 48%);
+  --cd-border: rgb(79 70 229 / 16%);
+  --cd-ring: rgb(79 70 229 / 18%);
+
+  --background: var(--cd-background);
+  --foreground: var(--cd-ink);
 }
 
 html {
@@ -42,8 +48,6 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+html {
+  color-scheme: light;
 }

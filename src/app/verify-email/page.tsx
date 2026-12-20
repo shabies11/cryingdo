@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import styles from "../page.module.css";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -34,5 +35,5 @@ export default function VerifyEmailPage() {
     verify();
   }, [token]);
 
-  return <main className={styles.simplePage}><section className={styles.card}><p className={styles.kicker}>Cryingdo</p><h1>Email verification</h1>{!token && <p className={styles.error}>This verification link is missing its token.</p>}{token && status && <p className={styles.success}>{status}</p>}{error && <p className={styles.error}>{error}</p>}<Link className={styles.submit} href="/">Return to sign in</Link></section></main>;
+  return <main className={styles.simplePage}><section className={styles.card}><Link className={styles.simpleBrand} href="/" aria-label="Cryingdo home"><BrandLogo height={40} priority /></Link><h1>Email verification</h1>{!token && <p className={styles.error}>This verification link is missing its token.</p>}{token && status && <p className={styles.success}>{status}</p>}{error && <p className={styles.error}>{error}</p>}<Link className={styles.submit} href="/">Return to sign in</Link></section></main>;
 }

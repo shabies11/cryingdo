@@ -1,0 +1,528 @@
+/* Shared auth form styles. Colors use the Violet Signal variables from globals.css. */
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.twoColumn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--cd-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(23 21 28 / 14%);
+  border-radius: 12px;
+  background: var(--cd-surface);
+  color: var(--cd-ink);
+  font: inherit;
+  font-weight: 400;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.field input::placeholder {
+  color: rgb(23 21 28 / 36%);
+}
+
+/* Empty required select and date inputs show their placeholder text in the muted color. */
+.field select:invalid,
+.field input[type="date"]:invalid {
+  color: rgb(23 21 28 / 42%);
+}
+
+.field select option {
+  color: var(--cd-ink);
+}
+
+.field select option[value=""] {
+  color: rgb(23 21 28 / 42%);
+}
+
+.required {
+  margin-left: 2px;
+  color: #d92d20;
+  font-weight: 700;
+}
+
+.field input:hover,
+.field select:hover {
+  border-color: rgb(79 70 229 / 35%);
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--cd-primary);
+  box-shadow: 0 0 0 4px var(--cd-ring);
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+  border-color: #d92d20;
+  box-shadow: 0 0 0 4px rgb(217 45 32 / 10%);
+}
+
+.fieldHint {
+  color: var(--cd-subtle);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.fieldError {
+  color: #b42318;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+/* Password */
+
+.passwordField {
+  position: relative;
+  display: block;
+}
+
+.passwordField input {
+  padding-right: 74px;
+}
+
+.revealButton {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cd-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  transform: translateY(-50%);
+}
+
+.revealButton:hover,
+.revealButton:focus-visible {
+  background: rgb(79 70 229 / 8%);
+  outline: none;
+}
+
+/* Availability */
+
+.withStatus {
+  position: relative;
+  display: block;
+}
+
+.withStatus input {
+  padding-right: 104px;
+}
+
+.prefix {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--cd-subtle);
+  font-weight: 600;
+  transform: translateY(-50%);
+}
+
+.field input.prefixed {
+  padding-left: 32px;
+}
+
+.statusBadge {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgb(23 21 28 / 5%);
+  color: var(--cd-subtle);
+  font-size: 0.7rem;
+  font-weight: 700;
+  transform: translateY(-50%);
+}
+
+.good {
+  background: #ecf8f1;
+  color: #1f7a52;
+}
+
+.bad {
+  background: #fdf0ef;
+  color: #b42318;
+}
+
+/* Buttons */
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  min-height: 46px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.primaryButton {
+  border: 0;
+  background: var(--cd-primary);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgb(79 70 229 / 24%);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--cd-ink);
+  box-shadow: 0 10px 24px rgb(23 21 28 / 18%);
+  transform: translateY(-1px);
+}
+
+.secondaryButton {
+  flex: 0 0 auto;
+  padding: 0 22px;
+  border: 1px solid var(--cd-border);
+  background: var(--cd-surface);
+  color: var(--cd-ink);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  border-color: var(--cd-primary);
+  color: var(--cd-primary);
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.linkButton:focus-visible,
+.uploadButton:focus-within {
+  outline: 3px solid var(--cd-ring);
+  outline-offset: 2px;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cd-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.linkButton:hover {
+  color: var(--cd-accent);
+}
+
+.formError {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid rgb(180 35 24 / 16%);
+  border-radius: 12px;
+  background: #fdf0ef;
+  color: #a1261b;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+/* Wizard */
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+}
+
+.progressTrack {
+  overflow: hidden;
+  height: 3px;
+  margin: 0 0 18px;
+  border-radius: 999px;
+  background: rgb(79 70 229 / 10%);
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cd-primary), var(--cd-accent));
+  transition: width 260ms ease;
+}
+
+.stepHeading {
+  margin-bottom: 16px;
+}
+
+.stepHeading h3 {
+  margin: 0 0 2px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.stepHeading h3 + p {
+  margin: 0;
+  color: var(--cd-muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+/* Password strength */
+
+.strength {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: -6px;
+}
+
+.strength span {
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(23 21 28 / 8%);
+  transition: background 200ms ease;
+}
+
+.strength .strength1 { background: #f04438; }
+.strength .strength2 { background: #f79009; }
+.strength .strength3 { background: var(--cd-accent); }
+.strength .strength4 { background: var(--cd-primary); }
+
+.checklist {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  margin: -4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li {
+  display: flex;
+  gap: 8px;
+  color: var(--cd-subtle);
+  font-size: 0.78rem;
+}
+
+.checklist li span:first-child {
+  width: 12px;
+  text-align: center;
+}
+
+.checklist .met {
+  color: #1f7a52;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Finish step */
+
+.avatarRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  display: grid;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--cd-primary), var(--cd-accent));
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatarRow > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.avatarRow .fieldHint,
+.avatarRow .fieldError {
+  flex-basis: 100%;
+}
+
+.uploadButton {
+  position: relative;
+  display: inline-flex;
+  padding: 9px 14px;
+  border: 1px solid var(--cd-border);
+  border-radius: 10px;
+  background: var(--cd-background);
+  color: var(--cd-primary);
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.uploadButton:hover {
+  border-color: var(--cd-primary);
+}
+
+.uploadButton input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.review {
+  margin: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--cd-border);
+  border-radius: 14px;
+  background: var(--cd-background);
+}
+
+.review div {
+  display: grid;
+  grid-template-columns: 88px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+.review div + div {
+  border-top: 1px solid var(--cd-border);
+}
+
+.review dt {
+  color: var(--cd-subtle);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.review dd {
+  overflow: hidden;
+  margin: 0;
+  color: var(--cd-ink);
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkbox {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--cd-ink);
+  cursor: pointer;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.checkbox input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cd-primary);
+}
+
+.checkbox + .fieldError {
+  margin: -12px 0 0 30px;
+}
+
+/* Done */
+
+.doneState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 4px;
+  text-align: center;
+}
+
+.doneIcon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--cd-primary), var(--cd-accent));
+  color: #ffffff;
+  box-shadow: 0 12px 30px rgb(79 70 229 / 28%);
+}
+
+.doneState h3 {
+  margin: 22px 0 8px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  outline: none;
+}
+
+.doneState p {
+  max-width: 380px;
+  margin: 0 0 26px;
+  color: var(--cd-muted);
+  line-height: 1.6;
+}
+
+.doneState .primaryButton {
+  width: 100%;
+  flex: none;
+}
+
+@media (max-width: 520px) {
+  .twoColumn,
+  .checklist {
+    grid-template-columns: 1fr;
+  }
+
+  .review div {
+    grid-template-columns: 72px 1fr auto;
+  }
+}
